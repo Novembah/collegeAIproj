@@ -5,8 +5,10 @@
 #include <functional>
 #include <numeric>
 #include <cmath>
+#include <cstdlib>
+#include <numbers>
 
-std::vector<double> Zscale(std::vector<double>& data)
+std::vector<double> Zscale(const std::vector<double>& data)
 {
 	// Scaling algorithm for data, using Standardization
 	std::vector<double> result(data.size());
@@ -35,6 +37,10 @@ std::vector<double> Zscale(std::vector<double>& data)
 	return result;
 }
 
+double sigmoid(double x) {
+	return 1.0 / (1.0 + std::exp(-x));
+}
+
 double random() {
 	std::random_device rd;
 	std::mt19937 gen(rd());
@@ -45,28 +51,29 @@ double random() {
 class Perceptron
 {
 public:
-	// Perceptron Inherent wieght and bias
-	double esteem;
+	// Perceptron bias
 	double bias;
-	// input weights and inputs
+	// input weights
 	std::vector<double> weights;
-	std::vector<double> inputs;
+	int inputCount;
 	// a value for easy training, not to be set manually.
 	double lastOutputtedValue = 0;
 
-	Perceptron(double weight, double Dbias, int inputnum) : esteem(weight), bias(Dbias) {
+	Perceptron(double weight, double Dbias, int inputnum) : bias(Dbias), inputCount(inputnum){
 		weights.resize(inputnum);
-		inputs.resize(inputnum);
 		for (size_t i : weights) {
 			weights.at(i) = random();
 		}
-		for (size_t i : inputs) {
-			inputs.at(i) = random();
-		}
 	}
 
-	double fire() {
-		double summation = bias;
+	double fire(std::vector<double> inputs) {
+		double summation = 0;
+		if (inputs.size() != inputCount) 
+		{
+			std::cerr << "Input vector size must be equal to input count!";
+			std::exit(1);
+		}
+		summation = bias;
 		for (int i : weights) {
 			summation += weights[i] * inputs[i];
 		}
@@ -85,17 +92,31 @@ public:
 	double P_DefaultBias;
 	// matrix of perceptrons
 	std::vector<std::vector<Perceptron>> Neuron_M;
+	MLP(size_t S, size_t C)
+		: layerSize(S),
+		layerCount(C),
+		Neuron_M(layerCount, std::vector<Perceptron>(layerSize, Perceptron(random(), P_DefaultBias, P_icount)))
+	{
+	}
 
-	MLP(size_t S, size_t C) 
-		: layerSize(S), 
-		layerCount(C), 
-		Neuron_M(layerCount, std::vector<Perceptron>(layerSize, Perceptron(random(), P_DefaultBias, P_icount))) 
-	{}
+	double activate(std::vector<double> input_NS)
+	{
+		std::vector<double> input = Zscale(input_NS);
+		std::vector<double> lastLayer_O;
+		std::vector<double> replacer;
 
-	/*
-		activation function goes here. activation function needs to be specific to the model.
-	*/
-
+		for (int i = 0; i < Neuron_M.size(); ++i) 
+		{
+			lastLayer_O[i] = sigmoid(Neuron_M[0][i].fire(input));
+		}
+		for (int i = 1; i < Neuron_M.size(); ++i) 
+		{
+			for (int r = 0; r < Neuron_M[i].size(); ++r) 
+			{
+				replacer[r] = sigmoid(Neuron_M[i][r].fire(lastLayer_O));
+			}
+		}
+	}
 };
 
 int main() {
