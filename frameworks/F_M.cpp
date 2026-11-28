@@ -99,7 +99,7 @@ public:
 	{
 	}
 
-	double activate(std::vector<double> input_NS)
+	std::vector<double> activate(std::vector<double> input_NS)
 	{
 		std::vector<double> input = Zscale(input_NS);
 		std::vector<double> lastLayer_O;
@@ -115,7 +115,9 @@ public:
 			{
 				replacer[r] = sigmoid(Neuron_M[i][r].fire(lastLayer_O));
 			}
+			lastLayer_O = replacer;
 		}
+		return lastLayer_O;
 	}
 };
 
