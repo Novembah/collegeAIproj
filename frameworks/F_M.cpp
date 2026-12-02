@@ -48,6 +48,45 @@ double random() {
 	return distr(gen);
 }
 
+double lossFunction(std::vector<double> p, std::vector<double> y)
+{
+	// Mean squared error
+	// enter predictions in p and correct answers in y
+	double summation = 0;
+	for (int i = 0; i < p.size(); ++i) 
+	{
+		summation += (y[i] - p[i]) * (y[i] - p[i]);
+	}
+	return summation / p.size();
+}
+
+std::vector<std::vector<double>> Hadamard(std::vector<std::vector<double>>& a, std::vector<std::vector<double>>& b)
+{
+	std::vector<std::vector<double>> output;
+
+	for (int i = 0; i < a.size(); ++i) 
+	{
+		for (int z = 0; z < a[i].size(); ++z) 
+		{
+			output[i][z] = a[i][z] * b[i][z];
+		}
+	}
+	return output;
+}
+
+std::vector<std::vector<double>> Transpose(std::vector<std::vector<double>>& a) 
+{
+	std::vector<std::vector<double>> output;
+
+	for (int i = 0; i < a.size(); ++i) 
+	{
+		for (int j = 0; i < a[i].size(); ++i) 
+		{
+			output[i][j] = a[j][i];
+		}
+	}
+}
+
 class Perceptron
 {
 public:
@@ -56,12 +95,15 @@ public:
 	// input weights
 	std::vector<double> weights;
 	int inputCount;
-	// a value for easy training, not to be set manually.
-	double lastOutputtedValue = 0;
+	// for training
+	double gradient(double y, double yhat) 
+	{
+		
+	}
 
 	Perceptron(double weight, double Dbias, int inputnum) : bias(Dbias), inputCount(inputnum){
 		weights.resize(inputnum);
-		for (size_t i : weights) {
+		for (size_t i = 0; i < weights.size(); ++i) {
 			weights.at(i) = random();
 		}
 	}
@@ -77,7 +119,6 @@ public:
 		for (int i : weights) {
 			summation += weights[i] * inputs[i];
 		}
-		lastOutputtedValue = summation;
 		return summation;
 	}
 
@@ -85,11 +126,17 @@ public:
 
 class MLP
 {
+private:
+	double newWeight() 
+	{
+		
+	}
 public:
 	size_t layerSize;
 	size_t layerCount;
 	size_t P_icount;
 	double P_DefaultBias;
+	double learningRate;
 	// matrix of perceptrons
 	std::vector<std::vector<Perceptron>> Neuron_M;
 	MLP(size_t S, size_t C)
@@ -118,6 +165,20 @@ public:
 			lastLayer_O = replacer;
 		}
 		return lastLayer_O;
+	}
+
+	void train(std::vector<std::vector<double>> dataSet, int epochs) 
+	{
+		double error;
+		std::vector<double> output;
+		double originalWeight;
+		for (int i = 0; i < epochs; ++i) 
+		{
+			output = activate(dataSet[i]);
+			error = lossFunction(output, dataSet[i]);
+			
+		}
+		
 	}
 };
 
