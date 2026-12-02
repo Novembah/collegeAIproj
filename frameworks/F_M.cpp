@@ -8,6 +8,9 @@
 #include <cstdlib>
 #include <numbers>
 
+using matrix = std::vector<std::vector<double>>;
+using tensor = std::vector<double>;
+
 std::vector<double> Zscale(const std::vector<double>& data)
 {
 	// Scaling algorithm for data, using Standardization
@@ -60,6 +63,19 @@ double lossFunction(std::vector<double> p, std::vector<double> y)
 	return summation / p.size();
 }
 
+tensor matrixTensor(const matrix &a, const tensor &b) 
+{
+	tensor output(a.size(), 0);
+	for (int i = 0; i < a.size(); ++i) 
+	{
+		for (int j = 0; j < a[i].size(); ++j) 
+		{
+			output[i] += a[i][j] * b[j];
+		}
+	}
+	return output;
+}
+
 std::vector<std::vector<double>> Hadamard(std::vector<std::vector<double>>& a, std::vector<std::vector<double>>& b)
 {
 	std::vector<std::vector<double>> output;
@@ -87,98 +103,81 @@ std::vector<std::vector<double>> Transpose(std::vector<std::vector<double>>& a)
 	}
 }
 
-class Perceptron
-{
-public:
-	// Perceptron bias
-	double bias;
-	// input weights
-	std::vector<double> weights;
-	int inputCount;
-	// for training
-	double gradient(double y, double yhat) 
-	{
-		
-	}
 
-	Perceptron(double weight, double Dbias, int inputnum) : bias(Dbias), inputCount(inputnum){
-		weights.resize(inputnum);
-		for (size_t i = 0; i < weights.size(); ++i) {
-			weights.at(i) = random();
-		}
-	}
-
-	double fire(std::vector<double> inputs) {
-		double summation = 0;
-		if (inputs.size() != inputCount) 
-		{
-			std::cerr << "Input vector size must be equal to input count!";
-			std::exit(1);
-		}
-		summation = bias;
-		for (int i : weights) {
-			summation += weights[i] * inputs[i];
-		}
-		return summation;
-	}
-
-};
 
 class MLP
 {
-private:
-	double newWeight() 
-	{
-		
-	}
 public:
-	size_t layerSize;
-	size_t layerCount;
-	size_t P_icount;
-	double P_DefaultBias;
-	double learningRate;
-	// matrix of perceptrons
-	std::vector<std::vector<Perceptron>> Neuron_M;
-	MLP(size_t S, size_t C)
-		: layerSize(S),
-		layerCount(C),
-		Neuron_M(layerCount, std::vector<Perceptron>(layerSize, Perceptron(random(), P_DefaultBias, P_icount)))
-	{
-	}
+	std::vector<matrix> weights;
+	matrix bias;
 
-	std::vector<double> activate(std::vector<double> input_NS)
+	MLP() 
 	{
-		std::vector<double> input = Zscale(input_NS);
-		std::vector<double> lastLayer_O;
-		std::vector<double> replacer;
-
-		for (int i = 0; i < Neuron_M.size(); ++i) 
+		for (matrix i : weights) 
 		{
-			lastLayer_O[i] = sigmoid(Neuron_M[0][i].fire(input));
-		}
-		for (int i = 1; i < Neuron_M.size(); ++i) 
-		{
-			for (int r = 0; r < Neuron_M[i].size(); ++r) 
+			for (std::vector<double> j : i) 
 			{
-				replacer[r] = sigmoid(Neuron_M[i][r].fire(lastLayer_O));
+				for (double x : j)
+				{
+					x = random();
+				}
 			}
-			lastLayer_O = replacer;
 		}
-		return lastLayer_O;
+		for (tensor i : bias) 
+		{
+			for (double j : i) 
+			{
+				j = random();
+			}
+		}
 	}
 
-	void train(std::vector<std::vector<double>> dataSet, int epochs) 
+	tensor activate(tensor input) 
 	{
-		double error;
-		std::vector<double> output;
-		double originalWeight;
-		for (int i = 0; i < epochs; ++i) 
+		tensor output;
+		tensor lastLayer_O;
+		for (int i = 0; i < weights[0].size(); ++i)
 		{
-			output = activate(dataSet[i]);
-			error = lossFunction(output, dataSet[i]);
-			
+			lastLayer_O = matrixTensor(weights[0], input);
 		}
-		
+		for (int i = 0; i < bias[0].size(); ++i)
+		{
+			lastLayer_O[i] += bias[0][i];
+		}
+		for (double &i : lastLayer_O) 
+		{
+			i = sigmoid(i);
+		}
+
+		for (int a = 1; a < weights.size() - 1; ++a) 
+		{
+			for (int i = 0; i < weights[a].size(); ++i)
+			{
+				lastLayer_O = matrixTensor(weights[a], lastLayer_O);
+			}
+			for (int i = 0; i < bias[a].size(); ++i)
+			{
+				lastLayer_O[i] += bias[a][i];
+			}
+			for (double& i : lastLayer_O)
+			{
+				i = sigmoid(i);
+			}
+		}
+
+		for (int i = 0; i < weights[weights.size() - 1].size(); ++i)
+		{
+			output = matrixTensor(weights[weights.size() - 1], input);
+		}
+		for (int i = 0; i < bias[weights.size() - 1].size(); ++i)
+		{
+			output[i] += bias[weights.size() - 1][i];
+		}
+		for (double& i : output)
+		{
+			i = sigmoid(i);
+		}
+		return output;
 	}
 };
 
