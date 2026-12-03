@@ -44,6 +44,62 @@ double sigmoid(double x) {
 	return 1.0 / (1.0 + std::exp(-x));
 }
 
+matrix outerProduct(const tensor& a, const tensor& b) 
+{
+	matrix output;
+	output.resize(a.size());
+	for (int i = 0; i < a.size(); ++i) 
+	{
+		for (int j = 0; j < b.size(); ++j) 
+		{
+			output[i][j] = a[i] * b[j];
+		}
+	}
+	return output;
+}
+
+tensor tensorPlusTensor(const tensor& a, const tensor& b) 
+{
+	tensor output;
+	output.resize(a.size());
+	for (int i = 0; i < a.size(); ++i) 
+	{
+		
+	}
+}
+
+tensor TensorMinusScalar(double a, const tensor& b) 
+{
+	tensor output;
+	output.resize(b.size());
+	for (int z = 0; z < b.size(); ++z)
+	{
+		output[z] = a - b[z];
+	}
+	return output;
+}
+
+tensor tensorTimesTensor(const tensor& a, const tensor& b) 
+{
+	tensor output;
+	output.resize(a.size());
+	for (int i = 0; i < a.size(); ++i) 
+	{
+		output[i] = a[i] * b[i];
+	}
+	return output;
+}
+
+tensor sigmoidPrimeTensor(tensor x) {
+	tensor s;
+	s.resize(x.size());
+	for (int z = 0; z < x.size(); ++z)
+	{
+		s[z] = sigmoid(x[z]);
+	}
+	return tensorTimesTensor(s, TensorMinusScalar(1, s));
+}
+
 double random() {
 	std::random_device rd;
 	std::mt19937 gen(rd());
@@ -76,10 +132,10 @@ tensor matrixTensor(const matrix &a, const tensor &b)
 	return output;
 }
 
-std::vector<std::vector<double>> Hadamard(std::vector<std::vector<double>>& a, std::vector<std::vector<double>>& b)
+matrix Hadamard(matrix& a, matrix& b)
 {
-	std::vector<std::vector<double>> output;
-
+	matrix output;
+	output.resize(a.size());
 	for (int i = 0; i < a.size(); ++i) 
 	{
 		for (int z = 0; z < a[i].size(); ++z) 
@@ -90,42 +146,137 @@ std::vector<std::vector<double>> Hadamard(std::vector<std::vector<double>>& a, s
 	return output;
 }
 
-std::vector<std::vector<double>> Transpose(std::vector<std::vector<double>>& a) 
+tensor Hadamard(const tensor& a, const tensor& b)
 {
-	std::vector<std::vector<double>> output;
+	tensor output;
+	output.resize(a.size());
+	for (int z = 0; z < a.size(); ++z)
+	{
+		output[z] = a[z] * b[z];
+	}
+	return output;
+}
 
+matrix Transpose(matrix& a) 
+{
+	matrix output;
+	output.resize(a.size());
 	for (int i = 0; i < a.size(); ++i) 
 	{
-		for (int j = 0; i < a[i].size(); ++i) 
+		for (int j = 0; j < a[i].size(); ++j) 
 		{
 			output[i][j] = a[j][i];
 		}
 	}
+	return output;
 }
 
+tensor SubtractTensors(const tensor& a, const tensor& b)
+{
+	tensor output;
+	output.resize(a.size());
+	for (int z = 0; z < a.size(); ++z)
+	{
+		output[z] = a[z] - b[z];
+	}
+	return output;
+}
 
+matrix scalarMatrix(double a, const matrix& b) 
+{
+	matrix output;
+	output.resize(b.size());
+	for (int i = 0; i < b.size(); ++i) 
+	{
+		for (int j = 0; j < b[i].size(); ++j) 
+		{
+			output[i][j] = a * b[i][j];
+		}
+	}
+}
+
+matrix MatrixMinusMatrix(const matrix& a, const matrix& b) 
+{
+	matrix output;
+	output.resize(a.size());
+	for (int i = 0; i < a.size(); ++i) 
+	{
+		for (int j = 0; j < a[i].size(); ++j) 
+		{
+			output[i][j] = a[i][j] - b[i][j];
+		}
+	}
+	return output;
+}
 
 class MLP
 {
+private:
+	tensor activateLayer(tensor input, int layer) 
+	{
+		tensor output;
+		tensor lastLayer_O;
+		lastLayer_O = matrixTensor(weights[0], input);
+		for (int i = 0; i < bias[0].size(); ++i)
+		{
+			lastLayer_O[i] += bias[0][i];
+		}
+		for (double& i : lastLayer_O)
+		{
+			i = sigmoid(i);
+		}
+
+		for (int a = 1; a < layer - 1; ++a)
+		{
+			lastLayer_O = matrixTensor(weights[a], lastLayer_O);
+			for (int i = 0; i < bias[a].size(); ++i)
+			{
+				lastLayer_O[i] += bias[a][i];
+			}
+			for (double& i : lastLayer_O)
+			{
+				i = sigmoid(i);
+			}
+		}
+		output = matrixTensor(weights[layer], lastLayer_O);
+		for (int i = 0; i < bias[layer].size(); ++i)
+		{
+			output[i] += bias[layer][i];
+		}
+		for (double& i : output)
+		{
+			i = sigmoid(i);
+		}
+		return output;
+	}
 public:
+	int layerCount;
+	int Pcount;
+	int Icount;
 	std::vector<matrix> weights;
 	matrix bias;
+	double learningRate;
 
-	MLP() 
+	MLP(int l, int p, int i, double learningRate) : layerCount(l), Pcount(p), Icount(i), learningRate(learningRate)
 	{
-		for (matrix i : weights) 
+		weights.resize(layerCount);
+		for (matrix& i : weights) 
 		{
-			for (std::vector<double> j : i) 
+			i.resize(Pcount);
+			for (tensor& j : i) 
 			{
-				for (double x : j)
+				j.resize(Icount);
+				for (double& x : j)
 				{
 					x = random();
 				}
 			}
 		}
-		for (tensor i : bias) 
+		bias.resize(layerCount);
+		for (tensor& i : bias) 
 		{
-			for (double j : i) 
+			i.resize(Pcount);
+			for (double& j : i) 
 			{
 				j = random();
 			}
@@ -136,10 +287,7 @@ public:
 	{
 		tensor output;
 		tensor lastLayer_O;
-		for (int i = 0; i < weights[0].size(); ++i)
-		{
-			lastLayer_O = matrixTensor(weights[0], input);
-		}
+		lastLayer_O = matrixTensor(weights[0], input);
 		for (int i = 0; i < bias[0].size(); ++i)
 		{
 			lastLayer_O[i] += bias[0][i];
@@ -151,10 +299,7 @@ public:
 
 		for (int a = 1; a < weights.size() - 1; ++a) 
 		{
-			for (int i = 0; i < weights[a].size(); ++i)
-			{
-				lastLayer_O = matrixTensor(weights[a], lastLayer_O);
-			}
+			lastLayer_O = matrixTensor(weights[a], lastLayer_O);
 			for (int i = 0; i < bias[a].size(); ++i)
 			{
 				lastLayer_O[i] += bias[a][i];
@@ -165,10 +310,8 @@ public:
 			}
 		}
 
-		for (int i = 0; i < weights[weights.size() - 1].size(); ++i)
-		{
-			output = matrixTensor(weights[weights.size() - 1], input);
-		}
+		
+		output = matrixTensor(weights[weights.size() - 1], lastLayer_O);
 		for (int i = 0; i < bias[weights.size() - 1].size(); ++i)
 		{
 			output[i] += bias[weights.size() - 1][i];
@@ -179,9 +322,30 @@ public:
 		}
 		return output;
 	}
+
+	void train(tensor y, tensor dataset) 
+	{
+		tensor yhat = activate(dataset);
+		tensor finalBlame = Hadamard(SubtractTensors(yhat, y), sigmoidPrimeTensor(yhat));
+		matrix hiddenBlames;
+		hiddenBlames.resize(weights.size() - 1);
+		hiddenBlames[hiddenBlames.size() - 1] = Hadamard(matrixTensor(Transpose(weights[weights.size() - 1]), finalBlame), sigmoidPrimeTensor(activateLayer(dataset, weights.size() - 1)));
+		for (int i = hiddenBlames.size() - 2; i == 0; --i)
+		{
+			hiddenBlames[i] = Hadamard(matrixTensor(Transpose(weights[i]), hiddenBlames[i + 1]), sigmoidPrimeTensor(activateLayer(dataset, i + 1)));
+		}
+		matrix originalWeights;
+		for (int x = 0; x < weights.size() - 1; ++x)
+		{
+			originalWeights = weights[x];
+			weights[x] = MatrixMinusMatrix(originalWeights, scalarMatrix(learningRate, outerProduct(hiddenBlames[x], dataset)));
+		}
+	}
 };
 
 int main() {
+	
+
 	return 0;
 }
 
