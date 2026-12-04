@@ -7,37 +7,14 @@
 #include <cmath>
 #include <cstdlib>
 #include <numbers>
+#include <fstream>
 
 using matrix = std::vector<std::vector<double>>;
 using tensor = std::vector<double>;
 
-std::vector<double> Zscale(const std::vector<double>& data)
+std::vector<double> Tokenizer(const string& dataFileName)
 {
-	// Scaling algorithm for data, using Standardization
-	std::vector<double> result(data.size());
-	if (data.empty()) { return result; }
-
-	// Getting data set mean (greek letter Mu)
-	double dataSum = std::accumulate(data.begin(), data.end(), 0.0);
-	double Mu = dataSum / (double)data.size();
-
-	// Getting population standard deviation(greek letter sigma)
-	double Sigma_SIGMA = 0.0;
-	for (double x : data)
-	{
-		Sigma_SIGMA += (x - Mu) * (x - Mu);
-	}
-	double Sigma = sqrt(Sigma_SIGMA / (double)data.size());
-
-	// Division by zero guard
-	if (Sigma == 0) { return result; }
-
-	// Applying the Zscaling formula to the data and putting it in the result vector
-	for (int i = 0; i < data.size(); i++)
-	{
-		result[i] = (data[i] - Mu) / Sigma;
-	}
-	return result;
+	
 }
 
 double sigmoid(double x) {
@@ -209,6 +186,12 @@ matrix MatrixMinusMatrix(const matrix& a, const matrix& b)
 	return output;
 }
 
+class Token 
+{
+public:
+	int tokenID;
+};
+
 class MLP
 {
 private:
@@ -341,6 +324,25 @@ public:
 			weights[x] = MatrixMinusMatrix(originalWeights, scalarMatrix(learningRate, outerProduct(hiddenBlames[x], dataset)));
 		}
 	}
+};
+
+class Block 
+{
+public:
+	int MLPPcount;
+	int MLPLcount;
+	double dModel;
+	matrix TEV;
+	double lr
+	Block(int Pcount, int Lcount, double Dimensions, int vocabSize, double learnR) : MLPPcount(Pcount), MLPLcount(MLPLcount), dModel((int)Dimensions), lr(learnR)
+	{
+		TEV.resize(vocabSize);
+		for(tensor& i : TEV) 
+		{
+			i.resize((int)Dimensions);
+		}
+	}
+	MLP mlp(MLPLcount, MLPPcount, TEV[0].size(), lr);
 };
 
 int main() {
