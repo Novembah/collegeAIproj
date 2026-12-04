@@ -77,7 +77,7 @@ tensor sigmoidPrimeTensor(tensor x) {
 double random() {
 	std::random_device rd;
 	std::mt19937 gen(rd());
-	std::uniform_int_distribution<> distr(-2, 2);
+	std::uniform_int_distribution<> distr(-1, 1);
 	return distr(gen);
 }
 
@@ -323,6 +323,27 @@ public:
 	}
 };
 
+class AttentionHead 
+{
+public:
+	matrix QueryWeights(dk, tensor());
+	matrix KeyWeights;
+	matrix ValueWeights;
+	int dk;
+	int dstart;
+	int dend;
+	int vocabSize;
+	AttentionHead(int dModel, int vocabSize, int headCount, int headIndex) : vocabSize(vocabSize)
+	{
+		dk = dModel / headCount;
+		dstart = headIndex * dk;
+		dend = (headIndex + 1) * dk;
+		QueryWeights.resize(dk);
+		ValueWeights.resize(dk);
+		KeyWeights.resize(dk);
+	}
+};
+
 class Block 
 {
 private:
@@ -357,6 +378,10 @@ public:
 		for(tensor& i : TEV) 
 		{
 			i.resize((int)Dimensions);
+			for(double& j : i) 
+			{
+				j = random();
+			}
 		}
 	}
 	MLP mlp(MLPLcount, MLPPcount, TEV[0].size(), lr);
