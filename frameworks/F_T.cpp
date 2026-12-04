@@ -12,7 +12,7 @@
 using matrix = std::vector<std::vector<double>>;
 using tensor = std::vector<double>;
 
-std::vector<double> Tokenizer(const string& dataFileName)
+tensor TokenizerT(const string& dataFileName, int vocabSize)
 {
 	
 }
