@@ -8,14 +8,10 @@
 #include <cstdlib>
 #include <numbers>
 #include <fstream>
+#include <unordered_map>
 
 using matrix = std::vector<std::vector<double>>;
 using tensor = std::vector<double>;
-
-tensor TokenizerT(const string& dataFileName, int vocabSize)
-{
-	
-}
 
 double sigmoid(double x) {
 	return 1.0 / (1.0 + std::exp(-x));
@@ -329,15 +325,35 @@ public:
 
 class Block 
 {
+private:
+	void TokenizerT(const string& dataFileName, int vocabSize)
+	{
+		std::ifstream dataFile(dataFileName);
+		if(!dataFile) 
+		{
+			std::cerr << "Unable to open data file";
+			return;
+		}
+		char character;
+		int i = 0;
+		while(dataFile.get(character)) 
+		{
+			tokenIDs[i] = character;
+			++i;
+		}
+	}
 public:
 	int MLPPcount;
 	int MLPLcount;
 	double dModel;
 	matrix TEV;
+	// change this vector if you want subword, word, or character tokens tokens
+	std::unordered_map<int, char> tokenIDs;
 	double lr
 	Block(int Pcount, int Lcount, double Dimensions, int vocabSize, double learnR) : MLPPcount(Pcount), MLPLcount(MLPLcount), dModel((int)Dimensions), lr(learnR)
 	{
 		TEV.resize(vocabSize);
+		tokenIDs.resize(vocabSize);
 		for(tensor& i : TEV) 
 		{
 			i.resize((int)Dimensions);
