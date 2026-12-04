@@ -41,8 +41,9 @@ tensor tensorPlusTensor(const tensor& a, const tensor& b)
 	output.resize(a.size());
 	for (int i = 0; i < a.size(); ++i) 
 	{
-		
+		output[i] = a[i] + b[i];
 	}
+	return output;
 }
 
 tensor TensorMinusScalar(double a, const tensor& b) 
