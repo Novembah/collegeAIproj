@@ -32,6 +32,7 @@ tensor Zscale(const tensor& a)
 		ogValue = output[i];
 		output[i] = (ogValue - mean) / averageTensor(deviationStep);
 	}
+	return output;
 }
 
 matrix sinusoidalEncoding(std::size_t sequenceLength, std::size_t dimensions)
@@ -396,7 +397,7 @@ public:
 	{
 		tensor Zinput;
 		Zinput.resize(input.size());
-		Zinput = 
+		Zinput = Zscale(input);
 	}
 
 	void train(tensor y, tensor dataset)
