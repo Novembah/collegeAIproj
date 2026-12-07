@@ -374,19 +374,10 @@ public:
 
 	tensor activate(const tensor& input)
 	{
-		if (weights.empty() || bias.empty())
-		{
-			return input;
-		}
-
 		tensor current = input;
 		for (std::size_t layer = 0; layer < weights.size(); ++layer)
 		{
 			current = matrixTensor(weights[layer], current);
-			if (bias[layer].size() != current.size())
-			{
-				return {};
-			}
 			for (std::size_t i = 0; i < current.size(); ++i)
 			{
 				current[i] = sigmoid(current[i] + bias[layer][i]);
@@ -397,11 +388,6 @@ public:
 
 	void train(tensor y, tensor dataset)
 	{
-		if (weights.empty() || bias.empty() || y.size() != bias.back().size())
-		{
-			return;
-		}
-
 		std::vector<tensor> activations;
 		activations.reserve(weights.size() + 1);
 		activations.push_back(dataset);
