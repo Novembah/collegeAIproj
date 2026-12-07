@@ -14,6 +14,26 @@
 using matrix = std::vector<std::vector<double>>;
 using tensor = std::vector<double>;
 
+tensor Zscale(const tensor& a) 
+{
+	double mean = averageTensor(a);
+	tensor deviationStep;
+	deviationStep.resize(a.size());
+	double x;
+	for(int i = 0; i < a.size(); ++i) 
+	{
+		deviationStep[i] = (a[i] - mean) * (a[i] - mean)
+	}
+	tensor output;
+	output.resize(a.size());
+	double ogValue;
+	for(int i = 0; i < output.size(); ++i) 
+	{
+		ogValue = output[i];
+		output[i] = (ogValue - mean) / averageTensor(deviationStep);
+	}
+}
+
 matrix sinusoidalEncoding(std::size_t sequenceLength, std::size_t dimensions)
 {
 	matrix output(sequenceLength, tensor(dimensions, 0.0));
@@ -374,16 +394,9 @@ public:
 
 	tensor activate(const tensor& input)
 	{
-		tensor current = input;
-		for (std::size_t layer = 0; layer < weights.size(); ++layer)
-		{
-			current = matrixTensor(weights[layer], current);
-			for (std::size_t i = 0; i < current.size(); ++i)
-			{
-				current[i] = sigmoid(current[i] + bias[layer][i]);
-			}
-		}
-		return current;
+		tensor Zinput;
+		Zinput.resize(input.size());
+		Zinput = 
 	}
 
 	void train(tensor y, tensor dataset)
