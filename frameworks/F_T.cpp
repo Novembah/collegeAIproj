@@ -14,14 +14,34 @@
 using matrix = std::vector<std::vector<double>>;
 using tensor = std::vector<double>;
 
+matrix sinusoidalEncoding(std::size_t sequenceLength, std::size_t dimensions)
+{
+	matrix output(sequenceLength, tensor(dimensions, 0.0));
+	for (std::size_t position = 0; position < sequenceLength; ++position)
+	{
+		for (std::size_t i = 0; i < dimensions; ++i)
+		{
+			const double exponent = static_cast<double>(2 * (i / 2)) / static_cast<double>(dimensions);
+			const double angle = static_cast<double>(position) / std::pow(10000.0, exponent);
+			output[position][i] = (i % 2 == 0) ? std::sin(angle) : std::cos(angle);
+		}
+	}
+	return output;
+}
+
 double sigmoid(double x) {
-	return 1.0 / (1.0 + std::exp(-x));
+	if (x >= 0.0)
+	{
+		const double exponent = std::exp(-x);
+		return 1.0 / (1.0 + exponent);
+	}
+	const double exponent = std::exp(x);
+	return exponent / (1.0 + exponent);
 }
 
 matrix outerProduct(const tensor& a, const tensor& b)
 {
-	matrix output;
-	output.resize(a.size());
+	matrix output(a.size(), tensor(b.size(), 0.0));
 	for (std::size_t i = 0; i < a.size(); ++i)
 	{
 		for (std::size_t j = 0; j < b.size(); ++j)
@@ -34,9 +54,8 @@ matrix outerProduct(const tensor& a, const tensor& b)
 
 tensor tensorPlusTensor(const tensor& a, const tensor& b)
 {
-	tensor output;
-	output.resize(a.size());
-	for (std::size_t i = 0; i < a.size(); ++i)
+	tensor output(std::min(a.size(), b.size()), 0.0);
+	for (std::size_t i = 0; i < output.size(); ++i)
 	{
 		output[i] = a[i] + b[i];
 	}
@@ -56,72 +75,79 @@ tensor TensorMinusScalar(double a, const tensor& b)
 
 tensor tensorTimesTensor(const tensor& a, const tensor& b)
 {
-	tensor output;
-	output.resize(a.size());
-	for (std::size_t i = 0; i < a.size(); ++i)
+	tensor output(std::min(a.size(), b.size()), 0.0);
+	for (std::size_t i = 0; i < output.size(); ++i)
 	{
 		output[i] = a[i] * b[i];
 	}
 	return output;
 }
 
-tensor sigmoidPrimeTensor(tensor x) {
-	tensor s;
-	s.resize(x.size());
-	for (std::size_t z = 0; z < x.size(); ++z)
+tensor sigmoidPrimeTensor(const tensor& activated) {
+	tensor derivative;
+	derivative.resize(activated.size());
+	for (std::size_t z = 0; z < activated.size(); ++z)
 	{
-		s[z] = sigmoid(x[z]);
+		derivative[z] = activated[z] * (1.0 - activated[z]);
 	}
-	return tensorTimesTensor(s, TensorMinusScalar(1, s));
+	return derivative;
 }
 
 double random() {
-	std::random_device rd;
-	std::mt19937 gen(rd());
-	std::uniform_int_distribution<> distr(-1, 1);
+	static std::random_device rd;
+	static std::mt19937 gen(rd());
+	static std::uniform_real_distribution<double> distr(-1.0, 1.0);
 	return distr(gen);
 }
 
-double lossFunction(std::vector<double> p, std::vector<double> y)
+double lossFunction(const std::vector<double>& p, const std::vector<double>& y)
 {
-	// Mean squared error
-	// enter predictions in p and correct answers in y
-	double summation = 0;
+	if (p.empty() || p.size() != y.size())
+	{
+		return 0.0;
+	}
+	double summation = 0.0;
 	for (std::size_t i = 0; i < p.size(); ++i)
 	{
-		summation += (y[i] - p[i]) * (y[i] - p[i]);
+		const double difference = y[i] - p[i];
+		summation += difference * difference;
 	}
-	return summation / p.size();
+	return summation / static_cast<double>(p.size());
 }
 
-matrix softmax(const matrix& a) 
+matrix softmax(const matrix& a)
 {
-	matrix output;
-	output.resize(a.size());
-	double summation;
-	for (std::size_t i = 0; i < a.size(); ++i) 
+	matrix output(a.size());
+	for (std::size_t i = 0; i < a.size(); ++i)
 	{
-		summation = 0;
+		if (a[i].empty())
+		{
+			continue;
+		}
+
+		const double maximum = *std::max_element(a[i].begin(), a[i].end());
+		double summation = 0.0;
 		output[i].resize(a[i].size());
 		for (std::size_t j = 0; j < a[i].size(); ++j)
 		{
-			summation += std::exp(j);
+			output[i][j] = std::exp(a[i][j] - maximum);
+			summation += output[i][j];
 		}
-		for (std::size_t j = 0; j < a[i].size(); ++j) 
+		for (std::size_t j = 0; j < a[i].size(); ++j)
 		{
-			output[i][j] = std::exp(a[i][j]) / summation;
+			output[i][j] /= summation;
 		}
-		
 	}
 	return output;
 }
 
 tensor matrixTensor(const matrix& a, const tensor& b)
 {
-	tensor output(a.size(), 0);
+	tensor output(a.size(), 0.0);
 	for (std::size_t i = 0; i < a.size(); ++i)
 	{
-		for (std::size_t j = 0; j < a[i].size(); ++j)
+		const std::size_t columns = std::min(a[i].size(), b.size());
+		for (std::size_t j = 0; j < columns; ++j)
 		{
 			output[i] += a[i][j] * b[j];
 		}
@@ -129,12 +155,12 @@ tensor matrixTensor(const matrix& a, const tensor& b)
 	return output;
 }
 
-matrix Hadamard(matrix& a, matrix& b)
+matrix Hadamard(const matrix& a, const matrix& b)
 {
-	matrix output;
-	output.resize(a.size());
+	matrix output(a.size(), tensor(0));
 	for (std::size_t i = 0; i < a.size(); ++i)
 	{
+		output[i].resize(a[i].size());
 		for (std::size_t z = 0; z < a[i].size(); ++z)
 		{
 			output[i][z] = a[i][z] * b[i][z];
@@ -154,15 +180,19 @@ tensor Hadamard(const tensor& a, const tensor& b)
 	return output;
 }
 
-matrix Transpose(matrix& a)
+matrix Transpose(const matrix& a)
 {
-	matrix output;
-	output.resize(a.size());
+	if (a.empty())
+	{
+		return {};
+	}
+
+	matrix output(a.front().size(), tensor(a.size(), 0.0));
 	for (std::size_t i = 0; i < a.size(); ++i)
 	{
 		for (std::size_t j = 0; j < a[i].size(); ++j)
 		{
-			output[i][j] = a[j][i];
+			output[j][i] = a[i][j];
 		}
 	}
 	return output;
@@ -170,9 +200,8 @@ matrix Transpose(matrix& a)
 
 tensor SubtractTensors(const tensor& a, const tensor& b)
 {
-	tensor output;
-	output.resize(a.size());
-	for (std::size_t z = 0; z < a.size(); ++z)
+	tensor output(std::min(a.size(), b.size()), 0.0);
+	for (std::size_t z = 0; z < output.size(); ++z)
 	{
 		output[z] = a[z] - b[z];
 	}
@@ -196,11 +225,11 @@ matrix scalarMatrix(double a, const matrix& b)
 
 matrix MatrixMinusMatrix(const matrix& a, const matrix& b)
 {
-	matrix output;
-	output.resize(a.size());
-	for (std::size_t i = 0; i < a.size(); ++i)
+	matrix output(std::min(a.size(), b.size()));
+	for (std::size_t i = 0; i < output.size(); ++i)
 	{
-		for (std::size_t j = 0; j < a[i].size(); ++j)
+		output[i].resize(std::min(a[i].size(), b[i].size()));
+		for (std::size_t j = 0; j < output[i].size(); ++j)
 		{
 			output[i][j] = a[i][j] - b[i][j];
 		}
@@ -208,17 +237,78 @@ matrix MatrixMinusMatrix(const matrix& a, const matrix& b)
 	return output;
 }
 
-matrix MatrixMultiply(const matrix& a, const matrix& b)
+double averageTensor(const tensor& a) 
 {
-	matrix output;
-	// insert logic here when you feel like it
+	double sum = std::accumulate(a.begin(), a.end(), 0.0);
+	double average = sum / a.size();
+	return average;
+
+}
+
+tensor tensorMinusTensor(const tensor& a, const tensor& b)
+{
+	tensor output(std::min(a.size(), b.size()), 0.0);
+	for (std::size_t z = 0; z < output.size(); ++z)
+	{
+		output[z] = a[z] - b[z];
+	}
 	return output;
 }
 
-matrix MatrixSlashScalar(double a, const matrix& b) 
+tensor scalarTensor(const tensor& a, double b) 
 {
-	matrix output;
-	output.resize(b.size());
+	tensor output;
+	output.resize(a.size());
+	for (std::size_t z = 0; z < a.size(); ++z)
+	{
+		output[z] = a[z] * b;
+	}
+	return output;
+}
+
+matrix MatrixMultiply(const matrix& a, const matrix& b)
+{
+	if (a.empty() || b.empty())
+	{
+		return {};
+	}
+
+	matrix output(a.size(), tensor(b.front().size(), 0.0));
+	for (std::size_t i = 0; i < a.size(); ++i)
+	{
+		for (std::size_t j = 0; j < b.front().size(); ++j)
+		{
+			double sum = 0.0;
+			for (std::size_t x = 0; x < a[i].size() && x < b.size(); ++x)
+			{
+				if (j < b[x].size())
+				{
+					sum += a[i][x] * b[x][j];
+				}
+			}
+			output[i][j] = sum;
+		}
+	}
+	return output;
+}
+
+matrix Concatenate(const matrix& a, const matrix& b)
+{
+	matrix output = a;
+	for (std::size_t i = 0; i < std::min(a.size(), b.size()); ++i)
+	{
+		output[i].insert(output[i].end(), b[i].begin(), b[i].end());
+	}
+	return output;
+}
+
+matrix MatrixSlashScalar(double a, const matrix& b)
+{
+	matrix output(b.size());
+	if (a == 0.0)
+	{
+		return b;
+	}
 	for (std::size_t i = 0; i < b.size(); ++i)
 	{
 		output[i].resize(b[i].size());
@@ -230,46 +320,20 @@ matrix MatrixSlashScalar(double a, const matrix& b)
 	return output;
 }
 
+int findKey(char targetChar, const std::unordered_map<int, char>& map)
+{
+	for (const auto& [key, val] : map)
+	{
+		if (val == targetChar)
+		{
+			return key;
+		}
+	}
+	return -1;
+}
+
 class MLP
 {
-private:
-	tensor activateLayer(tensor input, int layer)
-	{
-		tensor output;
-		tensor lastLayer_O;
-		lastLayer_O = matrixTensor(weights[0], input);
-		for (std::size_t i = 0; i < bias[0].size(); ++i)
-		{
-			lastLayer_O[i] += bias[0][i];
-		}
-		for (double& i : lastLayer_O)
-		{
-			i = sigmoid(i);
-		}
-
-		for (std::size_t a = 1; a < layer - 1; ++a)
-		{
-			lastLayer_O = matrixTensor(weights[a], lastLayer_O);
-			for (std::size_t i = 0; i < bias[a].size(); ++i)
-			{
-				lastLayer_O[i] += bias[a][i];
-			}
-			for (double& i : lastLayer_O)
-			{
-				i = sigmoid(i);
-			}
-		}
-		output = matrixTensor(weights[layer], lastLayer_O);
-		for (std::size_t i = 0; i < bias[layer].size(); ++i)
-		{
-			output[i] += bias[layer][i];
-		}
-		for (double& i : output)
-		{
-			i = sigmoid(i);
-		}
-		return output;
-	}
 public:
 	int layerCount;
 	int Pcount;
@@ -282,18 +346,18 @@ public:
 
 	MLP() : layerCount(0), Pcount(0), Icount(0), learningRate(0.1) {};
 
-	void initialize() 
+	void initialize()
 	{
 		weights.resize(layerCount);
-		for (matrix& i : weights)
+		for (std::size_t layer = 0; layer < weights.size(); ++layer)
 		{
-			i.resize(Pcount);
-			for (tensor& j : i)
+			const std::size_t inputSize = (layer == 0) ? static_cast<std::size_t>(Icount) : static_cast<std::size_t>(Pcount);
+			weights[layer].resize(static_cast<std::size_t>(Pcount), tensor(inputSize, 0.0));
+			for (tensor& row : weights[layer])
 			{
-				j.resize(Icount);
-				for (double& x : j)
+				for (double& value : row)
 				{
-					x = random();
+					value = random();
 				}
 			}
 		}
@@ -308,62 +372,67 @@ public:
 		}
 	}
 
-	tensor activate(tensor input)
+	tensor activate(const tensor& input)
 	{
-		tensor output;
-		tensor lastLayer_O;
-		lastLayer_O = matrixTensor(weights[0], input);
-		for (std::size_t i = 0; i < bias[0].size(); ++i)
+		if (weights.empty() || bias.empty())
 		{
-			lastLayer_O[i] += bias[0][i];
-		}
-		for (double& i : lastLayer_O)
-		{
-			i = sigmoid(i);
+			return input;
 		}
 
-		for (std::size_t a = 1; a < weights.size() - 1; ++a)
+		tensor current = input;
+		for (std::size_t layer = 0; layer < weights.size(); ++layer)
 		{
-			lastLayer_O = matrixTensor(weights[a], lastLayer_O);
-			for (std::size_t i = 0; i < bias[a].size(); ++i)
+			current = matrixTensor(weights[layer], current);
+			if (bias[layer].size() != current.size())
 			{
-				lastLayer_O[i] += bias[a][i];
+				return {};
 			}
-			for (double& i : lastLayer_O)
+			for (std::size_t i = 0; i < current.size(); ++i)
 			{
-				i = sigmoid(i);
+				current[i] = sigmoid(current[i] + bias[layer][i]);
 			}
 		}
-
-
-		output = matrixTensor(weights[weights.size() - 1], lastLayer_O);
-		for (std::size_t i = 0; i < bias[weights.size() - 1].size(); ++i)
-		{
-			output[i] += bias[weights.size() - 1][i];
-		}
-		for (double& i : output)
-		{
-			i = sigmoid(i);
-		}
-		return output;
+		return current;
 	}
 
 	void train(tensor y, tensor dataset)
 	{
-		tensor yhat = activate(dataset);
-		tensor finalBlame = Hadamard(SubtractTensors(yhat, y), sigmoidPrimeTensor(yhat));
-		matrix hiddenBlames;
-		hiddenBlames.resize(weights.size() - 1);
-		hiddenBlames[hiddenBlames.size() - 1] = Hadamard(matrixTensor(Transpose(weights[weights.size() - 1]), finalBlame), sigmoidPrimeTensor(activateLayer(dataset, weights.size() - 1)));
-		for (std::size_t i = static_cast<int>(hiddenBlames.size()) - 2; i >= 0; --i)
+		if (weights.empty() || bias.empty() || y.size() != bias.back().size())
 		{
-			hiddenBlames[i] = Hadamard(matrixTensor(Transpose(weights[i]), hiddenBlames[i + 1]), sigmoidPrimeTensor(activateLayer(dataset, i + 1)));
+			return;
 		}
-		matrix originalWeights;
-		for (std::size_t x = 0; x < weights.size() - 1; ++x)
+
+		std::vector<tensor> activations;
+		activations.reserve(weights.size() + 1);
+		activations.push_back(dataset);
+
+		tensor current = dataset;
+		for (std::size_t layer = 0; layer < weights.size(); ++layer)
 		{
-			originalWeights = weights[x];
-			weights[x] = MatrixMinusMatrix(originalWeights, scalarMatrix(learningRate, outerProduct(hiddenBlames[x], dataset)));
+			current = matrixTensor(weights[layer], current);
+			if (bias[layer].size() != current.size())
+			{
+				return;
+			}
+			for (std::size_t i = 0; i < current.size(); ++i)
+			{
+				current[i] = sigmoid(current[i] + bias[layer][i]);
+			}
+			activations.push_back(current);
+		}
+
+		std::vector<tensor> hiddenBlames(weights.size());
+		hiddenBlames.back() = Hadamard(SubtractTensors(activations.back(), y), sigmoidPrimeTensor(activations.back()));
+		for (std::size_t layer = weights.size() - 1; layer > 0; --layer)
+		{
+			tensor propagated = matrixTensor(Transpose(weights[layer]), hiddenBlames[layer]);
+			hiddenBlames[layer - 1] = Hadamard(propagated, sigmoidPrimeTensor(activations[layer]));
+		}
+
+		for (std::size_t layer = 0; layer < weights.size(); ++layer)
+		{
+			weights[layer] = MatrixMinusMatrix(weights[layer], scalarMatrix(learningRate, outerProduct(hiddenBlames[layer], activations[layer])));
+			bias[layer] = tensorMinusTensor(bias[layer], scalarTensor(hiddenBlames[layer], learningRate));
 		}
 	}
 };
@@ -377,34 +446,51 @@ public:
 	matrix Q;
 	matrix K;
 	matrix V;
-	double dk;
+	int dk;
 	int dstart;
 	int dend;
 	int vocabSize;
 	AttentionHead(int dModel, int vocabSize, int headCount, int headIndex) : vocabSize(vocabSize)
 	{
-		dk = dModel / headCount;
-		dstart = headIndex * dk;
-		dend = (headIndex + 1) * dk;
-		QueryWeights.resize(dk);
-		ValueWeights.resize(dk);
-		KeyWeights.resize(dk);
+		dk = (headCount > 0) ? dModel / headCount : dModel;
+		dstart = (headCount > 0) ? headIndex * dk : 0;
+		dend = (headCount > 0) ? (headIndex + 1) * dk : dModel;
+		QueryWeights.resize(dk, tensor(dk, 0.0));
+		ValueWeights.resize(dk, tensor(dk, 0.0));
+		KeyWeights.resize(dk, tensor(dk, 0.0));
+		for (matrix* weights : { &QueryWeights, &KeyWeights, &ValueWeights })
+		{
+			for (tensor& row : *weights)
+			{
+				for (double& value : row)
+				{
+					value = random();
+				}
+			}
+		}
 	}
 
-	matrix attention(matrix embeds) 
+	matrix attention(const matrix& embeds)
 	{
 		matrix embedSection;
-		embedSection.resize(dk);
-		for (int i = dstart; i < dend; ++i) 
+		embedSection.reserve(static_cast<std::size_t>(embeds.size()));
+		for (const tensor& embedding : embeds)
 		{
-			embedSection[i] = embeds[i];
+			if (static_cast<std::size_t>(dend) <= embedding.size())
+			{
+				embedSection.emplace_back(embedding.begin() + dstart, embedding.begin() + dend);
+			}
 		}
+		if (embedSection.empty() || static_cast<int>(dk) <= 0)
+		{
+			return {};
+		}
+
 		Q = MatrixMultiply(embedSection, QueryWeights);
 		K = MatrixMultiply(embedSection, KeyWeights);
 		V = MatrixMultiply(embedSection, ValueWeights);
-		matrix attention;
-		attention = MatrixMultiply(softmax(MatrixSlashScalar(dk, MatrixMultiply(Q, Transpose(K)))), V);
-		return attention;
+		matrix scaled = MatrixSlashScalar(std::sqrt(static_cast<double>(dk)), MatrixMultiply(Q, Transpose(K)));
+		return MatrixMultiply(softmax(scaled), V);
 	}
 };
 
@@ -416,12 +502,12 @@ private:
 		std::ifstream dataFile(dataFileName);
 		if (!dataFile)
 		{
-			std::cerr << "Unable to open data file";
+			std::cerr << "Unable to open data file\n";
 			return;
 		}
 		char character;
 		int i = 0;
-		while (dataFile.get(character))
+		while (dataFile.get(character) && i < vocabSize)
 		{
 			tokenIDs[i] = character;
 			++i;
@@ -432,13 +518,17 @@ public:
 	int MLPLcount;
 	double dModel;
 	matrix TEV;
+	std::vector<AttentionHead> MHA;
 	// change this vector if you want subword, word, or character tokens tokens
 	std::unordered_map<int, char> tokenIDs;
 	double lr;
 	MLP mlp;
-	Block(int Pcount, int Lcount, double Dimensions, int vocabSize, double learnR) : MLPPcount(Pcount), MLPLcount(Lcount), dModel((int)Dimensions), lr(learnR)
+	Block(int Pcount, int Lcount, double Dimensions, int vocabSize, double learnR)
+		: MLPPcount(Pcount), MLPLcount(Lcount), dModel(static_cast<int>(Dimensions)), lr(learnR),
+		mlp(Lcount, Pcount, static_cast<int>(Dimensions), learnR)
 	{
 		mlp.initialize();
+		TokenizerT("Charset.txt", vocabSize);
 		TEV.resize(vocabSize);
 		tokenIDs.reserve(vocabSize);
 		for (tensor& i : TEV)
@@ -449,9 +539,36 @@ public:
 				j = random();
 			}
 		}
-
 	}
 	
+	tensor activate(const std::string& input, int blockCount)
+	{
+		matrix tokens;
+		tensor output;
+		tokens.resize(input.length());
+		for (int i = 0; i < tokens.size(); ++i)
+		{
+			tokens[i].resize(dModel);
+			int tokenID = findKey(input[i], tokenIDs);
+			for (std::size_t j = 0; j < tokens[i].size(); ++j)
+			{
+				tokens[i][j] = TEV[tokenID][j];
+			}
+		}
+		for (std::size_t x = 0; x <= blockCount; ++x)
+		{
+			matrix mlpOutput;
+			for (std::size_t i = 0; i < tokens.size(); ++i)
+			{
+				mlpOutput[i] = mlp.activate(tokens[i]);
+			}
+			for (std::size_t i = 0; i < MHA.size(); ++i)
+			{
+				MHA[i].attention(mlpOutput);
+			}
+		}
+		
+	}
 };
 
 int main() {
