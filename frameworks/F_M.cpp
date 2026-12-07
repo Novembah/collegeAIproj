@@ -295,22 +295,44 @@ public:
 		return output;
 	}
 
-	void train(tensor y, tensor dataset) 
+	void train(tensor y, tensor dataset)
 	{
-		tensor yhat = activate(dataset);
-		tensor finalBlame = Hadamard(SubtractTensors(yhat, y), sigmoidPrimeTensor(yhat));
-		matrix hiddenBlames;
-		hiddenBlames.resize(weights.size() - 1);
-		hiddenBlames[hiddenBlames.size() - 1] = Hadamard(matrixTensor(Transpose(weights[weights.size() - 1]), finalBlame), sigmoidPrimeTensor(activateLayer(dataset, weights.size() - 1)));
-		for (int i = hiddenBlames.size() - 2; i == 0; --i)
+		if (weights.empty() || bias.empty() || y.size() != bias.back().size())
 		{
-			hiddenBlames[i] = Hadamard(matrixTensor(Transpose(weights[i]), hiddenBlames[i + 1]), sigmoidPrimeTensor(activateLayer(dataset, i + 1)));
+			return;
 		}
-		matrix originalWeights;
-		for (int x = 0; x < weights.size() - 1; ++x)
+
+		std::vector<tensor> activations;
+		activations.reserve(weights.size() + 1);
+		activations.push_back(dataset);
+
+		tensor current = dataset;
+		for (std::size_t layer = 0; layer < weights.size(); ++layer)
 		{
-			originalWeights = weights[x];
-			weights[x] = MatrixMinusMatrix(originalWeights, scalarMatrix(learningRate, outerProduct(hiddenBlames[x], dataset)));
+			current = matrixTensor(weights[layer], current);
+			if (bias[layer].size() != current.size())
+			{
+				return;
+			}
+			for (std::size_t i = 0; i < current.size(); ++i)
+			{
+				current[i] = sigmoid(current[i] + bias[layer][i]);
+			}
+			activations.push_back(current);
+		}
+
+		std::vector<tensor> hiddenBlames(weights.size());
+		hiddenBlames.back() = Hadamard(SubtractTensors(activations.back(), y), sigmoidPrimeTensor(activations.back()));
+		for (std::size_t layer = weights.size() - 1; layer > 0; --layer)
+		{
+			tensor propagated = matrixTensor(Transpose(weights[layer]), hiddenBlames[layer]);
+			hiddenBlames[layer - 1] = Hadamard(propagated, sigmoidPrimeTensor(activations[layer]));
+		}
+
+		for (std::size_t layer = 0; layer < weights.size(); ++layer)
+		{
+			weights[layer] = MatrixMinusMatrix(weights[layer], scalarMatrix(learningRate, outerProduct(hiddenBlames[layer], activations[layer])));
+			bias[layer] = tensorMinusTensor(bias[layer], scalarTensor(hiddenBlames[layer], learningRate));
 		}
 	}
 };
