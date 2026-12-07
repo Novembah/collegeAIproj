@@ -104,12 +104,12 @@ tensor tensorTimesTensor(const tensor& a, const tensor& b)
 	return output;
 }
 
-tensor sigmoidPrimeTensor(const tensor& activated) {
+tensor sigmoidPrimeTensor(const tensor& a) {
 	tensor derivative;
-	derivative.resize(activated.size());
+	derivative.resize(a.size());
 	for (std::size_t z = 0; z < activated.size(); ++z)
 	{
-		derivative[z] = activated[z] * (1.0 - activated[z]);
+		derivative[z] = a[z] * (1.0 - a[z]);
 	}
 	return derivative;
 }
@@ -123,17 +123,13 @@ double random() {
 
 double lossFunction(const std::vector<double>& p, const std::vector<double>& y)
 {
-	if (p.empty() || p.size() != y.size())
-	{
-		return 0.0;
-	}
 	double summation = 0.0;
 	for (std::size_t i = 0; i < p.size(); ++i)
 	{
 		const double difference = y[i] - p[i];
 		summation += difference * difference;
 	}
-	return summation / static_cast<double>(p.size());
+	return summation / (double)p.size();
 }
 
 matrix softmax(const matrix& a)
@@ -398,42 +394,20 @@ public:
 		tensor Zinput;
 		Zinput.resize(input.size());
 		Zinput = Zscale(input);
+		tensor LastLayer = tensorPlusTensor(matrixTensor(weights[0], Zinput), bias[0]);
+		tensor ThisLayer;
+		for(int i = 1; i < LastLayer.size(); ++i) 
+		{
+			ThisLayer = tensorPlusTensor(matrixTensor(weights[i], LastLayer), bias[i]);
+			LastLayer = ThisLayer;
+		}
+		for(double& i : LastLayer) { i = sigmoid(i); }
+		return LastLayer;
 	}
 
-	void train(tensor y, tensor dataset)
+	void train(tensor y, tensor yhat)
 	{
-		std::vector<tensor> activations;
-		activations.reserve(weights.size() + 1);
-		activations.push_back(dataset);
-
-		tensor current = dataset;
-		for (std::size_t layer = 0; layer < weights.size(); ++layer)
-		{
-			current = matrixTensor(weights[layer], current);
-			if (bias[layer].size() != current.size())
-			{
-				return;
-			}
-			for (std::size_t i = 0; i < current.size(); ++i)
-			{
-				current[i] = sigmoid(current[i] + bias[layer][i]);
-			}
-			activations.push_back(current);
-		}
-
-		std::vector<tensor> hiddenBlames(weights.size());
-		hiddenBlames.back() = Hadamard(SubtractTensors(activations.back(), y), sigmoidPrimeTensor(activations.back()));
-		for (std::size_t layer = weights.size() - 1; layer > 0; --layer)
-		{
-			tensor propagated = matrixTensor(Transpose(weights[layer]), hiddenBlames[layer]);
-			hiddenBlames[layer - 1] = Hadamard(propagated, sigmoidPrimeTensor(activations[layer]));
-		}
-
-		for (std::size_t layer = 0; layer < weights.size(); ++layer)
-		{
-			weights[layer] = MatrixMinusMatrix(weights[layer], scalarMatrix(learningRate, outerProduct(hiddenBlames[layer], activations[layer])));
-			bias[layer] = tensorMinusTensor(bias[layer], scalarTensor(hiddenBlames[layer], learningRate));
-		}
+		
 	}
 };
 
