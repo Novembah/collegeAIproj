@@ -351,6 +351,8 @@ int findKey(char targetChar, const std::unordered_map<int, char>& map)
 
 class MLP
 {
+private:
+	matrix LayerOutputs;
 public:
 	int layerCount;
 	int Pcount;
@@ -366,6 +368,7 @@ public:
 	void initialize()
 	{
 		weights.resize(layerCount);
+		LayerOutputs.resize(layerCount);
 		for (std::size_t layer = 0; layer < weights.size(); ++layer)
 		{
 			const std::size_t inputSize = (layer == 0) ? static_cast<std::size_t>(Icount) : static_cast<std::size_t>(Pcount);
@@ -395,18 +398,21 @@ public:
 		Zinput.resize(input.size());
 		Zinput = Zscale(input);
 		tensor LastLayer = tensorPlusTensor(matrixTensor(weights[0], Zinput), bias[0]);
+		LayerOutputs[0] = LastLayer;
 		tensor ThisLayer;
 		for(int i = 1; i < LastLayer.size(); ++i) 
 		{
 			ThisLayer = tensorPlusTensor(matrixTensor(weights[i], LastLayer), bias[i]);
 			LastLayer = ThisLayer;
+			LayerOutputs[i] = LastLayer;
 		}
 		for(double& i : LastLayer) { i = sigmoid(i); }
 		return LastLayer;
 	}
 
-	void train(tensor y, tensor yhat)
+	void train(tensor y, tensor dataSet)
 	{
+		tensor OutputDerivative = sigmoidPrimeTensor(LayerOutput[LayerOutput.size() - 1]);
 		
 	}
 };
@@ -447,7 +453,7 @@ public:
 	matrix attention(const matrix& embeds)
 	{
 		matrix embedSection;
-		embedSection.reserve(static_cast<std::size_t>(embeds.size()));
+		embedSection.reserve((std::size_t)embeds.size());
 		for (const tensor& embedding : embeds)
 		{
 			if (static_cast<std::size_t>(dend) <= embedding.size())
