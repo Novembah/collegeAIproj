@@ -228,7 +228,8 @@ matrix Transpose(const matrix& a)
 
 tensor SubtractTensors(const tensor& a, const tensor& b)
 {
-	tensor output(std::min(a.size(), b.size()), 0.0);
+	tensor output;
+	output.resize(a.size());
 	for (std::size_t z = 0; z < output.size(); ++z)
 	{
 		output[z] = a[z] - b[z];
@@ -271,16 +272,6 @@ double averageTensor(const tensor& a)
 	double average = sum / a.size();
 	return average;
 
-}
-
-tensor tensorMinusTensor(const tensor& a, const tensor& b)
-{
-	tensor output(std::min(a.size(), b.size()), 0.0);
-	for (std::size_t z = 0; z < output.size(); ++z)
-	{
-		output[z] = a[z] - b[z];
-	}
-	return output;
 }
 
 tensor scalarTensor(const tensor& a, double b) 
@@ -429,28 +420,23 @@ public:
 		{
 			Error[i].resize(weights[i].size());
 		}
-		double PreviousOutput;
-		for (int i = static_cast<int>(Error[Error.size() - 1].size()) - 1; i >= 0; --i) 
+		tensor PreviousOutput = LayerOutputs[LayerOutputs.size() - 1];
+		Error[Error.size() - 1] = Hadamard(Hadamard(SubtractTensors(PreviousOutput, dataSet),PreviousOutput), TensorMinusScalar(1, PreviousOutput));
+		for (int i = static_cast<int>(weights.size()) - 2; i >= 0; --i) 
 		{
-			PreviousOutput = LayerOutputs[Error.size() - 1][i];
-			Error[Error.size() - 1][i] = (PreviousOutput - dataSet[i]) * (PreviousOutput * (1 - PreviousOutput));
+			PreviousOutput = LayerOutputs[i];
+			Error[i] = Hadamard(Hadamard(matrixTensor(Transpose(weights[i + 1]), Error[i + 1]), PreviousOutput), TensorMinusScalar(1, PreviousOutput));
 		}
-		tensor NextLayer;
-		for (int i = static_cast<int>(Error.size()) - 2; i >= 0; --i) 
+		for (int i = static_cast<int>(weights.size()) - 1; i >= 0; --i) 
 		{
-			for (int j = 0; j < Error[i].size(); ++j) 
+			for (int j = 0; j < weights[i].size(); ++j) 
 			{
-				NextLayer.resize(Error[i + 1].size());
-				NextLayer[j] = Error[i + 1][j] * weights[i + 1][j];
-				// BUG HERE LOOK HERE FUTURE AUGIE
-			}
-			for (int j = 0; j < Error[i].size(); ++j) 
-			{
-				PreviousOutput = LayerOutputs[i][j];
-				Error[i][j] = std::accumulate(NextLayer.begin(), NextLayer.end(), 0.0) * (PreviousOutput * (1 - PreviousOutput));
+				for (int x = 0; x < weights[i][j].size(); ++x) 
+				{
+					
+				}
 			}
 		}
-		
 	}
 };
 
