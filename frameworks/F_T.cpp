@@ -435,6 +435,21 @@ public:
 			PreviousOutput = LayerOutputs[Error.size() - 1][i];
 			Error[Error.size() - 1][i] = (PreviousOutput - dataSet[i]) * (PreviousOutput * (1 - PreviousOutput));
 		}
+		tensor NextLayer;
+		for (int i = static_cast<int>(Error.size()) - 2; i >= 0; --i) 
+		{
+			for (int j = 0; j < Error[i].size(); ++j) 
+			{
+				NextLayer.resize(Error[i + 1].size());
+				NextLayer[j] = Error[i + 1][j] * weights[i + 1][j];
+				// BUG HERE LOOK HERE FUTURE AUGIE
+			}
+			for (int j = 0; j < Error[i].size(); ++j) 
+			{
+				PreviousOutput = LayerOutputs[i][j];
+				Error[i][j] = std::accumulate(NextLayer.begin(), NextLayer.end(), 0.0) * (PreviousOutput * (1 - PreviousOutput));
+			}
+		}
 		
 	}
 };
