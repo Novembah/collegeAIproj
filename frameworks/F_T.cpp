@@ -363,7 +363,7 @@ public:
 	matrix bias;
 	double learningRate;
 
-	MLP(int l, int p, int i, double learningRate) : layerCount(l), Pcount(p), Icount(i), learningRate(learningRate){}
+	MLP(int l, int p, int i, double lr) : layerCount(l), Pcount(p), Icount(i), learningRate(lr){}
 
 	MLP() : layerCount(0), Pcount(0), Icount(0), learningRate(0.1) {};
 
@@ -414,6 +414,7 @@ public:
 
 	void train(tensor dataSet)
 	{
+		activate();
 		matrix Error;
 		Error.resize(weights.size());
 		for (int i = 0; i < Error.size(); ++i) 
@@ -427,14 +428,13 @@ public:
 			PreviousOutput = LayerOutputs[i];
 			Error[i] = Hadamard(Hadamard(matrixTensor(Transpose(weights[i + 1]), Error[i + 1]), PreviousOutput), TensorMinusScalar(1, PreviousOutput));
 		}
-		for (int i = static_cast<int>(weights.size()) - 1; i >= 0; --i) 
+		tensor oldWeights;
+		for (int i = 0; i < weights.size(); ++i) 
 		{
 			for (int j = 0; j < weights[i].size(); ++j) 
 			{
-				for (int x = 0; x < weights[i][j].size(); ++x) 
-				{
-					
-				}
+				oldWeights = weights[i][j];
+				weights[i][j] = SubtractTensors(oldWeights, tensorTimesTensor(Error[i], LayerOutputs[i - 1]));
 			}
 		}
 	}
