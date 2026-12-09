@@ -60,6 +60,17 @@ double sigmoid(double x) {
 	return exponent / (1.0 + exponent);
 }
 
+tensor sigmoidTensor(tensor& a) 
+{
+	tensor output;
+	output.resize(a.size());
+	for(int i = 0; i < output.size(); ++i) 
+	{
+		output[i] = sigmoid(a[i]);
+	}
+	return output;
+}
+
 matrix outerProduct(const tensor& a, const tensor& b)
 {
 	matrix output(a.size(), tensor(b.size(), 0.0));
@@ -397,12 +408,12 @@ public:
 		tensor Zinput;
 		Zinput.resize(input.size());
 		Zinput = Zscale(input);
-		tensor LastLayer = tensorPlusTensor(matrixTensor(weights[0], Zinput), bias[0]);
+		tensor LastLayer = sigmoidTensor(tensorPlusTensor(matrixTensor(weights[0], Zinput), bias[0]));
 		LayerOutputs[0] = LastLayer;
 		tensor ThisLayer;
 		for(int i = 1; i < LastLayer.size(); ++i) 
 		{
-			ThisLayer = tensorPlusTensor(matrixTensor(weights[i], LastLayer), bias[i]);
+			ThisLayer = sigmoidTensor(tensorPlusTensor(matrixTensor(weights[i], LastLayer), bias[i]));
 			LastLayer = ThisLayer;
 			LayerOutputs[i] = LastLayer;
 		}
@@ -410,9 +421,20 @@ public:
 		return LastLayer;
 	}
 
-	void train(tensor y, tensor dataSet)
+	void train(tensor dataSet)
 	{
-		tensor OutputDerivative = sigmoidPrimeTensor(LayerOutput[LayerOutput.size() - 1]);
+		matrix Error;
+		Error.resize(weights.size());
+		for (int i = 0; i < Error.size(); ++i) 
+		{
+			Error[i].resize(weights[i].size());
+		}
+		double PreviousOutput;
+		for (int i = static_cast<int>(Error[Error.size() - 1].size()) - 1; i >= 0; --i) 
+		{
+			PreviousOutput = LayerOutputs[Error.size() - 1][i];
+			Error[Error.size() - 1][i] = (PreviousOutput - dataSet[i]) * (PreviousOutput * (1 - PreviousOutput));
+		}
 		
 	}
 };
@@ -552,7 +574,6 @@ public:
 };
 
 int main() {
-
-
+	
 	return 0;
 }
