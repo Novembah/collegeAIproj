@@ -455,20 +455,31 @@ public:
 	int vocabSize;
 	AttentionHead(int dModel, int vocabSize, int headCount, int headIndex) : vocabSize(vocabSize)
 	{
-		dk = (headCount > 0) ? dModel / headCount : dModel;
-		dstart = (headCount > 0) ? headIndex * dk : 0;
-		dend = (headCount > 0) ? (headIndex + 1) * dk : dModel;
-		QueryWeights.resize(dk, tensor(dk, 0.0));
-		ValueWeights.resize(dk, tensor(dk, 0.0));
-		KeyWeights.resize(dk, tensor(dk, 0.0));
-		for (matrix* weights : { &QueryWeights, &KeyWeights, &ValueWeights })
+		dk = dModel / headCount;
+		dstart = headIndex * dk;
+		dend = (headIndex + 1) * dk;
+		QueryWeights.resize(dk);
+		ValueWeights.resize(dk);
+		KeyWeights.resize(dk);
+		for (tensor& i : QueryWeights) 
 		{
-			for (tensor& row : *weights)
+			for(double& j : i) 
 			{
-				for (double& value : row)
-				{
-					value = random();
-				}
+				j = random();
+			}
+		}
+		for (tensor& i : KeyWeights) 
+		{
+			for(double& j : i) 
+			{
+				j = random();
+			}
+		}
+		for (tensor& i : ValueWeights) 
+		{
+			for(double& j : i) 
+			{
+				j = random();
 			}
 		}
 	}
@@ -476,24 +487,19 @@ public:
 	matrix attention(const matrix& embeds)
 	{
 		matrix embedSection;
-		embedSection.reserve((std::size_t)embeds.size());
-		for (const tensor& embedding : embeds)
+		embedSection.resize(embeds.size);
+		for(int i = dstart; i < dend; ++i) 
 		{
-			if (static_cast<std::size_t>(dend) <= embedding.size())
-			{
-				embedSection.emplace_back(embedding.begin() + dstart, embedding.begin() + dend);
-			}
+			embedSection[i - dstart].resize(dk);
+			embedSection[i - dstart] = embeds[i];
 		}
-		if (embedSection.empty() || static_cast<int>(dk) <= 0)
-		{
-			return {};
-		}
-
-		Q = MatrixMultiply(embedSection, QueryWeights);
-		K = MatrixMultiply(embedSection, KeyWeights);
-		V = MatrixMultiply(embedSection, ValueWeights);
-		matrix scaled = MatrixSlashScalar(std::sqrt(static_cast<double>(dk)), MatrixMultiply(Q, Transpose(K)));
-		return MatrixMultiply(softmax(scaled), V);
+		Q = MatrixMultiply(QueryWeights, embedSection);
+		K = MatrixMultiply(KeyWeights, embedSection);
+		V = MatrixMultiply(ValueWeights, embedSection);
+		matrix numerator = MatrixMultiply(Q, Transpose(K));
+		matrix denominator = sqrt(dk);
+		matrix output = MatrixSlashScalar(numerator, denominator);
+		return MatrixMultiply(softmax(output), V);
 	}
 };
 
