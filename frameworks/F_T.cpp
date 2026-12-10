@@ -14,21 +14,6 @@
 using matrix = std::vector<std::vector<double>>;
 using tensor = std::vector<double>;
 
-matrix sinusoidalEncoding(std::size_t sequenceLength, std::size_t dimensions)
-{
-	matrix output(sequenceLength, tensor(dimensions, 0.0));
-	for (std::size_t position = 0; position < sequenceLength; ++position)
-	{
-		for (std::size_t i = 0; i < dimensions; ++i)
-		{
-			const double exponent = static_cast<double>(2 * (i / 2)) / static_cast<double>(dimensions);
-			const double angle = static_cast<double>(position) / std::pow(10000.0, exponent);
-			output[position][i] = (i % 2 == 0) ? std::sin(angle) : std::cos(angle);
-		}
-	}
-	return output;
-}
-
 double sigmoid(double x) {
 	if (x >= 0.0)
 	{
@@ -495,6 +480,19 @@ public:
 class Block
 {
 private:
+	matrix sinusoidalEncoding(const std::string& a)
+	{
+		matrix output;
+		output.resize(a.length());
+		for(int i = 0; i < a.length; ++i) 
+		{
+			if(i % 2 == 0) 
+			{
+				std::sin(i / (std::pow(10000, (2 * i) / TEV[0].length())))
+			}
+		}
+	}
+
 	void TokenizerT(const std::string& dataFileName, int vocabSize)
 	{
 		std::ifstream dataFile(dataFileName);
@@ -552,11 +550,8 @@ public:
 	{
 		matrix tokens;
 		tokens.resize(input.length());
-		char tokenIterator;
-		for(tensor i : tokens) 
-		{
-			
-		}	
+		tokens = TokenizerA(input);
+
 	}
 		
 	}
