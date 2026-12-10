@@ -492,7 +492,6 @@ public:
 		return MatrixMultiply(softmax(output), V);
 	}
 };
-/*
 class Block
 {
 private:
@@ -510,6 +509,15 @@ private:
 		{
 			tokenIDs[i] = character;
 			++i;
+		}
+	}
+	matrix TokenizerA(const std::string& a) 
+	{
+		matrix output;
+		int j = 0;
+		for(char i : a) 
+		{
+			output[j] = TEV[];
 		}
 	}
 public:
@@ -540,36 +548,19 @@ public:
 		}
 	}
 	
-	tensor activate(const std::string& input, int blockCount)
+	tensor activate(const std::string& input)
 	{
 		matrix tokens;
-		tensor output;
 		tokens.resize(input.length());
-		for (int i = 0; i < tokens.size(); ++i)
+		char tokenIterator;
+		for(tensor i : tokens) 
 		{
-			tokens[i].resize(dModel);
-			int tokenID = findKey(input[i], tokenIDs);
-			for (std::size_t j = 0; j < tokens[i].size(); ++j)
-			{
-				tokens[i][j] = TEV[tokenID][j];
-			}
-		}
-		for (std::size_t x = 0; x <= blockCount; ++x)
-		{
-			matrix mlpOutput;
-			for (std::size_t i = 0; i < tokens.size(); ++i)
-			{
-				mlpOutput[i] = mlp.activate(tokens[i]);
-			}
-			for (std::size_t i = 0; i < MHA.size(); ++i)
-			{
-				MHA[i].attention(mlpOutput);
-			}
-		}
+			
+		}	
+	}
 		
 	}
 };
-*/
 int main() {
 	std::cout << "Hello world!";
 	return 0;
