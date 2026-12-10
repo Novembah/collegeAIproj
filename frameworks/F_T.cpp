@@ -514,11 +514,11 @@ private:
 	matrix TokenizerA(const std::string& a) 
 	{
 		matrix output;
-		int j = 0;
 		for(char i : a) 
 		{
-			output[j] = TEV[];
+			output[j] = TEV[findKey(i, tokenIDs)];
 		}
+		return output;
 	}
 public:
 	int MLPPcount;
