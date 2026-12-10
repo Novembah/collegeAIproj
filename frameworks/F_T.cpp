@@ -14,27 +14,6 @@
 using matrix = std::vector<std::vector<double>>;
 using tensor = std::vector<double>;
 
-tensor Zscale(const tensor& a) 
-{
-	double mean = averageTensor(a);
-	tensor deviationStep;
-	deviationStep.resize(a.size());
-	double x;
-	for(int i = 0; i < a.size(); ++i) 
-	{
-		deviationStep[i] = (a[i] - mean) * (a[i] - mean)
-	}
-	tensor output;
-	output.resize(a.size());
-	double ogValue;
-	for(int i = 0; i < output.size(); ++i) 
-	{
-		ogValue = output[i];
-		output[i] = (ogValue - mean) / averageTensor(deviationStep);
-	}
-	return output;
-}
-
 matrix sinusoidalEncoding(std::size_t sequenceLength, std::size_t dimensions)
 {
 	matrix output(sequenceLength, tensor(dimensions, 0.0));
@@ -60,7 +39,7 @@ double sigmoid(double x) {
 	return exponent / (1.0 + exponent);
 }
 
-tensor sigmoidTensor(tensor& a) 
+tensor sigmoidTensor(const tensor& a) 
 {
 	tensor output;
 	output.resize(a.size());
@@ -115,17 +94,7 @@ tensor tensorTimesTensor(const tensor& a, const tensor& b)
 	return output;
 }
 
-tensor sigmoidPrimeTensor(const tensor& a) {
-	tensor derivative;
-	derivative.resize(a.size());
-	for (std::size_t z = 0; z < activated.size(); ++z)
-	{
-		derivative[z] = a[z] * (1.0 - a[z]);
-	}
-	return derivative;
-}
-
-double random() {
+double rGen() {
 	static std::random_device rd;
 	static std::mt19937 gen(rd());
 	static std::uniform_real_distribution<double> distr(-1.0, 1.0);
@@ -339,6 +308,27 @@ matrix MatrixSlashScalar(double a, const matrix& b)
 	return output;
 }
 
+tensor Zscale(const tensor& a) 
+{
+	double mean = (std::accumulate(a.begin(), a.end(), 0.0)) / (int)a.size();
+	tensor deviationStep;
+	deviationStep.resize(a.size());
+	double x;
+	for(int i = 0; i < a.size(); ++i) 
+	{
+		deviationStep[i] = (a[i] - mean) * (a[i] - mean);
+	}
+	tensor output;
+	output.resize(a.size());
+	double ogValue;
+	for(int i = 0; i < output.size(); ++i) 
+	{
+		ogValue = output[i];
+		output[i] = (ogValue - mean) / averageTensor(deviationStep);
+	}
+	return output;
+}
+
 int findKey(char targetChar, const std::unordered_map<int, char>& map)
 {
 	for (const auto& [key, val] : map)
@@ -379,7 +369,7 @@ public:
 			{
 				for (double& value : row)
 				{
-					value = random();
+					value = rGen();
 				}
 			}
 		}
@@ -389,7 +379,7 @@ public:
 			i.resize(Pcount);
 			for (double& j : i)
 			{
-				j = random();
+				j = rGen();
 			}
 		}
 	}
@@ -414,7 +404,7 @@ public:
 
 	void train(tensor dataSet)
 	{
-		activate();
+		activate(dataSet);
 		matrix Error;
 		Error.resize(weights.size());
 		for (int i = 0; i < Error.size(); ++i) 
@@ -465,21 +455,21 @@ public:
 		{
 			for(double& j : i) 
 			{
-				j = random();
+				j = rGen();
 			}
 		}
 		for (tensor& i : KeyWeights) 
 		{
 			for(double& j : i) 
 			{
-				j = random();
+				j = rGen();
 			}
 		}
 		for (tensor& i : ValueWeights) 
 		{
 			for(double& j : i) 
 			{
-				j = random();
+				j = rGen();
 			}
 		}
 	}
@@ -487,7 +477,7 @@ public:
 	matrix attention(const matrix& embeds)
 	{
 		matrix embedSection;
-		embedSection.resize(embeds.size);
+		embedSection.resize(embeds.size());
 		for(int i = dstart; i < dend; ++i) 
 		{
 			embedSection[i - dstart].resize(dk);
@@ -497,12 +487,12 @@ public:
 		K = MatrixMultiply(KeyWeights, embedSection);
 		V = MatrixMultiply(ValueWeights, embedSection);
 		matrix numerator = MatrixMultiply(Q, Transpose(K));
-		matrix denominator = sqrt(dk);
-		matrix output = MatrixSlashScalar(numerator, denominator);
+		double denominator = sqrt(dk);
+		matrix output = MatrixSlashScalar(denominator, numerator);
 		return MatrixMultiply(softmax(output), V);
 	}
 };
-
+/*
 class Block
 {
 private:
@@ -545,7 +535,7 @@ public:
 			i.resize((int)Dimensions);
 			for (double& j : i)
 			{
-				j = random();
+				j = rGen();
 			}
 		}
 	}
@@ -579,7 +569,7 @@ public:
 		
 	}
 };
-
+*/
 int main() {
 	
 	return 0;
