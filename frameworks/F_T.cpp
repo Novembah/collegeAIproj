@@ -480,18 +480,8 @@ public:
 class Block
 {
 private:
-	matrix sinusoidalEncoding(const std::string& a)
-	{
-		matrix output;
-		output.resize(a.length());
-		for(int i = 0; i < a.length; ++i) 
-		{
-			if(i % 2 == 0) 
-			{
-				std::sin(i / (std::pow(10000, (2 * i) / TEV[0].length())))
-			}
-		}
-	}
+	
+	
 
 	void TokenizerT(const std::string& dataFileName, int vocabSize)
 	{
@@ -512,9 +502,9 @@ private:
 	matrix TokenizerA(const std::string& a) 
 	{
 		matrix output;
-		for(char i : a) 
+		for(int i = 0; i < a.length(); ++i) 
 		{
-			output[j] = TEV[findKey(i, tokenIDs)];
+			output[i] = TEV[findKey(a[i], tokenIDs)];
 		}
 		return output;
 	}
@@ -554,7 +544,6 @@ public:
 
 	}
 		
-	}
 };
 int main() {
 	std::cout << "Hello world!";
